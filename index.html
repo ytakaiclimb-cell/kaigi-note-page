@@ -4,7 +4,7 @@
 <title>店舗会議ノート</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17171a);--ink:light-dark(#17171a,#f4f2ea);--sub:light-dark(#5c5b56,#b3b0a6);--line:light-dark(#dcdad2,#3a393d);--soft:light-dark(#f6f4ec,#232327);--y:#ffd400;--act:#c9242b;--check:#1d3fbb;--know:#7a2fa0;--actT:light-dark(#c9242b,#ff8a85)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171a);--ink:light-dark(#17171a,#f4f2ea);--sub:light-dark(#5c5b56,#b3b0a6);--line:light-dark(#dcdad2,#3a393d);--soft:light-dark(#f6f4ec,#232327);--y:#ffd400;--act:#c9242b;--check:#1d3fbb;--know:#7a2fa0;--hold:#8a5a00;--fix:#0b6470;--win:#2a7430;--actT:light-dark(#c9242b,#ff8a85)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -52,7 +52,9 @@ main{padding-block:20px 90px}
 .sum{background:var(--soft);margin:0 0 18px;padding:14px 16px;border-radius:6px}.sum p{white-space:pre-wrap;max-width:70ch}.sum p+.sub{margin-top:10px}
 .cols{display:grid;gap:26px}@media(min-width:960px){.cols{grid-template-columns:1.25fr 1fr 1fr;gap:32px}}
 .tape{display:inline-block;color:#fff;font-weight:900;padding:3px 16px;transform:rotate(-1.2deg);clip-path:polygon(0 0,3px 25%,0 50%,3px 75%,0 100%,100% 100%,calc(100% - 3px) 75%,100% 50%,calc(100% - 3px) 25%,100% 0)}
-.act{background:var(--act)}.check{background:var(--check)}.know{background:var(--know)}
+.act{background:var(--act)}.check{background:var(--check)}.know{background:var(--know)}.hold{background:var(--hold)}.fix{background:var(--fix)}.win{background:var(--win)}
+.cols section+section{margin-top:26px}.cols>div:empty{display:none}
+.tip{margin:0 0 14px;padding:4px 14px;background:var(--soft);border-radius:6px}.tip>summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:700}.tip ol{margin:0 0 10px;padding-left:1.4em}.tip p{margin:0 0 12px}.tip h3{margin-top:12px}.hw{border-left:6px solid var(--y)}
 .it{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .it.n{grid-template-columns:minmax(0,1fr)}
 #out .it{content-visibility:auto;contain-intrinsic-size:auto 110px}
@@ -98,6 +100,8 @@ main{padding-block:20px 90px}
 <h2>話した内容を、その場で整理する</h2>
 <div id="l-team" class="team" hidden></div>
 <div id="l-body">
+<details id="hw" class="tip hw" hidden><summary></summary><div></div></details>
+<details class="tip"><summary>ZOOMでつなぐとき</summary><ol><li>ZOOMはパソコンで開き、音を<b>スピーカー</b>から出す(イヤホンだと相手の声が入りません)</li><li>このページを開いたスマホを、スピーカーの近くで、会場の声も届く所に置く</li><li>そのスマホではZOOMに入らない(マイクを取り合って止まります)</li><li>話す人は、最初に店舗名を言う</li><li>ZOOMの参加者にも、記録することを伝える</li></ol><p class="sub">声がうまく入らないときは、ZOOMで保存した文字起こしを「取り込む」から入れられます。同じ会議は、どちらか片方だけ保存してください。</p></details>
 <div class="two"><label>会議名<input id="l-title" placeholder="例: 店長会議"></label><label>会議日<input id="l-date" type="date"></label></div>
 <div class="kd" data-for="l-title"><span class="sub">会議名に入れる</span><button type="button" data-k="SV会議">SV会議</button><button type="button" data-k="定例会議">定例会議</button></div>
 <div class="rec"><button id="rec" type="button">会議を始める</button><button id="lnow" type="button" hidden>いま整理する</button><button id="lend" type="button" class="pri" hidden>終えて確認する</button><span id="lmsg" class="sub" role="status"></span></div>
@@ -127,6 +131,7 @@ main{padding-block:20px 90px}
 <h2>会議の記録を入れる</h2>
 <div class="src"><button id="drive" type="button">いつもの議事録から</button><label class="btn" tabindex="0">ファイル・写真<input id="file" type="file" multiple></label></div>
 <div id="drivebox" class="panel" hidden></div>
+<p class="sub">ZOOMで保存した文字起こし(.vtt / .txt)も「ファイル・写真」から入れられます。</p>
 <div id="audiobox" class="panel" hidden><h3>録音は、スマホで文字にしてから入れてください</h3><p>このアプリは音声ファイルを直接聞き取れません。Galaxyなら標準の「ボイスレコーダー」で文字にできます。</p><ol><li>ボイスレコーダーで録音を開く</li><li>「文字起こし」を押す(言語は日本語)</li><li>できた文章をコピーする</li><li>下の欄に貼り付ける</li></ol></div>
 <label for="text">議事録・文字起こし</label>
 <textarea id="text" placeholder="ここに貼り付け。話し言葉のままで大丈夫です"></textarea>
@@ -155,7 +160,7 @@ blockquote{margin:0;padding:10px 12px;background:var(--soft);border-radius:6px;f
 <dialog id="dlg"><form method="dialog" id="f">
 <h2>項目を直す</h2>
 <label>内容<textarea id="e-text" rows="3"></textarea></label>
-<div class="g2"><label>種類<select id="e-type"><option value="act">アクション</option><option value="check">チェックポイント</option><option value="know">ノウハウ</option></select></label><label>店舗<input id="e-store" list="storelist"></label>
+<div class="g2"><label>種類<select id="e-type"><option value="act">アクション</option><option value="hold">持ち越し</option><option value="check">チェックポイント</option><option value="fix">改善点</option><option value="win">良かった点</option><option value="know">ノウハウ</option></select></label><label>店舗<input id="e-store" list="storelist"></label>
 <label>担当<input id="e-who"></label><label>期限<input id="e-due" type="date"></label></div>
 <label>優先度<select id="e-pri"><option value="">なし</option><option>高</option><option>中</option><option>低</option></select></label>
 <label>備考<input id="e-note"></label>
@@ -168,7 +173,11 @@ blockquote{margin:0;padding:10px 12px;background:var(--soft);border-radius:6px;f
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K={act:'アクション',check:'チェックポイント',know:'ノウハウ'},COMMON='全店共通';
+const K={act:'アクション',hold:'持ち越し',check:'チェックポイント',fix:'改善点',win:'良かった点',know:'ノウハウ'},COMMON='全店共通';
+/* 「完了」を付けられる種類 */
+const todo=x=>x.type==='act'||x.type==='hold';
+/* 種類ごとに並べる。広い画面では3列。空の種類は出さない(アクションだけは残す) */
+const cols=(xs,row,none)=>'<div class="cols">'+[['act','hold'],['check','fix'],['win','know']].map(g=>'<div>'+g.map(k=>{const l=xs.filter(x=>x.type===k);return l.length||k==='act'?`<section><h2 class="tape ${k}">${K[k]} ${l.length}</h2>${l.map(row).join('')||`<p class="empty">${none}</p>`}</section>`:''}).join('')+'</div>').join('')+'</div>';
 let cfg={stores:[],sources:[],url:'',teams:[]},meets=[],alls=[],A=null,all=[],store='',view='list',R=null,photos=[],busy=0,cancel=false;
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem('kaigi-'+k))}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('kaigi-'+k):localStorage.setItem('kaigi-'+k,JSON.stringify(v))}catch{}}};
 let pass=ls.get('pass')||'',picked=null,sess=0;
@@ -208,7 +217,7 @@ let sv=null;
 const DATA=['draft','live','kind','stores','addstores','team','addteam'];
 const looksSv=()=>{const d=ls.get('draft')||{},l=ls.get('live')||{};return[d.title,d.R?.title,l.title].some(t=>kindOf(t)===SV)};
 /* 画面の上に残った内容をすべて捨てる。端末の控えは forget で消す */
-function wipe(){sess++;cancel=true;stopRec();L=blank([]);cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind='';addSt=[];pkOpen={};cfg={stores:[],sources:[],url:'',teams:[]};onSave=onDel=null;
+function wipe(){sess++;cancel=true;stopRec();L=blank([]);cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind='';hwDone.clear();hwAll=false;addSt=[];pkOpen={};cfg={stores:[],sources:[],url:'',teams:[]};onSave=onDel=null;
  for(const i of['text','title','date','l-title','l-date','find','ladd','pass',...F.map(k=>'e-'+k)])$(i).value='';if($('dlg').open)$('dlg').close();
  for(const i of['e-quote','lmsg','gomsg','drivebox','v-all','v-meetings'])$(i).textContent='';$('drivebox').hidden=$('audiobox').hidden=$('toast').hidden=true;why('');count();review();hear();board();lbtn();teams();kinds();list()}
 const forget=()=>DATA.forEach(k=>ls.set(k,null));
@@ -225,27 +234,28 @@ $('kinds').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;setKin
 /* 保存したものが見えないときは知らせる: 3か月より前なら出ない。種類の絞り込みで隠れるなら切り替える */
 const showKind=(t,id,date)=>{if(date&&date<cfg.from)return`保存しました。${cfg.months}か月より前なので画面には出ません`;if(inKind(t,id))return'保存しました';setKind(kindOf(t,id));return'保存しました。表示を「'+kind+'」に切り替えました'};
 /* 会議名の欄に種類を入れる。別の種類が入っていれば入れ替える */
-document.querySelectorAll('[data-for]').forEach(b=>b.onclick=e=>{const k=e.target.dataset.k,i=$(b.dataset.for);if(!k)return;if(kindOf(i.value)!==k){const t=(k+' '+i.value.replace(/SV会議|定例会議/g,'').trim()).trim();i.value=kindOf(t)===k?t:k}b.dataset.for==='title'?keep():lsave()});
+document.querySelectorAll('[data-for]').forEach(b=>b.onclick=e=>{const k=e.target.dataset.k,i=$(b.dataset.for);if(!k)return;if(kindOf(i.value)!==k){const t=(k+' '+i.value.replace(/SV会議|定例会議/g,'').trim()).trim();i.value=kindOf(t)===k?t:k}b.dataset.for==='title'?keep():(lsave(),hw())});
 
 /* ---- 一覧 ---- */
-const take=v=>{memo.clear();if(!v.sv&&(sv||ls.get('role')==='sv'||(!ls.get('role')&&looksSv()))){wipe();forget()}sv=!!v.sv;ls.set('role',sv?'sv':'staff');cfg={stores:v.stores,sources:v.sources,url:v.url,teams:v.teams||[],from:v.from||'',months:v.months||0};alls=v.alls||[];meets=v.meets;picked=null;whoBar();teams();all=v.items;kinds();list();if(view==='meetings')meetings();if(view==='all')allView()};
+const take=v=>{memo.clear();if(!v.sv&&(sv||ls.get('role')==='sv'||(!ls.get('role')&&looksSv()))){wipe();forget()}sv=!!v.sv;ls.set('role',sv?'sv':'staff');cfg={stores:v.stores,sources:v.sources,url:v.url,teams:v.teams||[],from:v.from||'',months:v.months||0};alls=v.alls||[];meets=v.meets;picked=null;all=v.items;whoBar();teams();kinds();list();if(view==='meetings')meetings();if(view==='all')allView()};
 const names=()=>[...new Set([...cfg.stores,COMMON,...all.map(x=>x.store),...meets.flatMap(m=>m.sum.map(s=>s.store))])].filter(Boolean);
 const inStore=(x,s)=>!s||x.store===s||x.store===COMMON;
 const rank=p=>p==='高'?0:p==='中'?1:2;
 const order=(a,b)=>(!!a.done-!!b.done)||(a.due||'9').localeCompare(b.due||'9')||rank(a.pri)-rank(b.pri)||(b.md||'').localeCompare(a.md||'');
 const meta=(x,st=true)=>{const late=x.type==='act'&&!x.done&&x.due&&x.due<today();return`<div class="m">${st?`<span class="st">${E(x.store)}</span>`:''}${x.who?`<span>担当 ${E(x.who)}</span>`:''}${x.due?`<span class="${late?'late':''}">${md(x.due)}まで${late?'(期限切れ)':''}</span>`:''}${x.pri==='高'?'<span class="hi">優先度 高</span>':''}${x.mt?`<span>${E(md(x.md))} ${E(x.mt)}</span>`:''}</div>${x.note?`<div class="sub">${E(x.note)}</div>`:''}${x.q?`<span class="q">要確認: ${E(x.q)}</span>`:''}`};
 const shown=()=>{const q=$('find').value.trim().toLowerCase();return all.filter(x=>inKind(x.mt,x.mid)&&inStore(x,store)&&!($('open').checked&&x.done)&&(!q||[x.text,x.who,x.mt,x.note,x.store].join(' ').toLowerCase().includes(q))).sort(order)};
+const line=(x,st)=>`<div class="it ${todo(x)?'':'n'} ${x.done?'done':''}" data-i="${E(x.id)}">${todo(x)?`<input type="checkbox" ${x.done?'checked':''} aria-label="完了">`:''}<div><button class="t">${E(x.text)}</button>${meta(x,st)}</div></div>`;
 function list(){
  $('storelist').innerHTML=names().map(s=>`<option value="${E(s)}">`).join('');
- const n=s=>all.filter(x=>x.type==='act'&&!x.done&&inKind(x.mt,x.mid)&&inStore(x,s)).length;
+ const n=s=>all.filter(x=>todo(x)&&!x.done&&inKind(x.mt,x.mid)&&inStore(x,s)).length;
  $('stores').innerHTML=['',...names()].map(s=>`<button data-s="${E(s)}" aria-pressed="${s===store}">${E(s||'すべて')} <b>${n(s)}</b></button>`).join('');
  $('bar').hidden=!meets.length;$('sheet').hidden=!cfg.url;$('sheet').href=cfg.url||'#';
- if(!meets.length){$('out').innerHTML=`<div class="big"><h2>${cfg.months?`直近${cfg.months}か月の`:'まだ'}会議がありません</h2><p>会議中にスマホを置いて話すか、議事録を取り込むと、店舗ごとのアクション・チェックポイント・ノウハウに分かれてここに並びます。</p><div class="row" style="justify-content:center"><button class="pri" data-go="live">会議を始める</button><button data-go="add">議事録を取り込む</button></div></div>`;return}
+ if(!meets.length){$('out').innerHTML=`<div class="big"><h2>${cfg.months?`直近${cfg.months}か月の`:'まだ'}会議がありません</h2><p>会議中にスマホを置いて話すか、議事録を取り込むと、店舗ごとのアクション・改善点・良かった点などに分かれてここに並びます。</p><div class="row" style="justify-content:center"><button class="pri" data-go="live">会議を始める</button><button data-go="add">議事録を取り込む</button></div></div>`;return}
  if(!meets.some(m=>inKind(m.title,m.id))){$('out').innerHTML=`<p class="empty">${kind}の記録はまだありません。</p>`;return}
  const xs=shown(),lm=meets.find(m=>inKind(m.title,m.id)&&m.sum.some(s=>inStore(s,store)));
  $('out').innerHTML=(lm?`<div class="sum"><h3>最新の要約 <span class="sub">${E(md(lm.date))} ${E(lm.title)}</span></h3>${lm.sum.filter(s=>inStore(s,store)&&(store||cfg.stores.includes(s.store)||s.store===COMMON)).map(s=>`<p class="sub"><b>${E(s.store)}</b></p><p>${E(s.text)}</p>`).join('')}</div>`:'')+
- '<div class="cols">'+Object.keys(K).map(k=>{const l=xs.filter(x=>x.type===k);return`<div><h2 class="tape ${k}">${K[k]} ${l.length}</h2>${l.map(x=>`<div class="it ${k==='act'?'':'n'} ${x.done?'done':''}" data-i="${E(x.id)}">${k==='act'?`<input type="checkbox" ${x.done?'checked':''} aria-label="完了">`:''}<div><button class="t">${E(x.text)}</button>${meta(x,x.store!==store)}</div></div>`).join('')||'<p class="empty">該当なし</p>'}</div>`}).join('')+'</div>'}
-function meetings(){$('v-meetings').innerHTML='<h2>記録した会議</h2>'+(meets.filter(m=>inKind(m.title,m.id)).map(m=>{const v=all.filter(x=>x.mid===m.id),c=k=>v.filter(x=>x.type===k).length;return`<div class="mt"><h3>${E(md(m.date))} ${E(m.title)}</h3><div class="m"><span>アクション ${c('act')}(完了 ${v.filter(x=>x.type==='act'&&x.done).length})</span><span>チェックポイント ${c('check')}</span><span>ノウハウ ${c('know')}</span></div><details><summary>店舗ごとの要約</summary>${m.sum.map(s=>`<p><b>${E(s.store)}</b>\n${E(s.text)}</p>`).join('')||'<p>要約なし</p>'}</details><button data-delm="${E(m.id)}" style="margin-top:8px">この会議を削除</button></div>`}).join('')||'<p class="empty">まだありません。</p>')}
+ cols(xs,x=>line(x,x.store!==store),'該当なし')}
+function meetings(){$('v-meetings').innerHTML='<h2>記録した会議</h2>'+(meets.filter(m=>inKind(m.title,m.id)).map(m=>{const v=all.filter(x=>x.mid===m.id),c=k=>v.filter(x=>x.type===k).length;return`<div class="mt"><h3>${E(md(m.date))} ${E(m.title)}</h3><div class="m"><span>アクション ${c('act')}(完了 ${v.filter(x=>x.type==='act'&&x.done).length})</span>${Object.keys(K).slice(1).map(k=>[k,c(k)]).filter(x=>x[1]).map(([k,n])=>`<span>${K[k]} ${n}</span>`).join('')}</div><details><summary>店舗ごとの要約</summary>${m.sum.map(s=>`<p><b>${E(s.store)}</b>\n${E(s.text)}</p>`).join('')||'<p>要約なし</p>'}</details><button data-delm="${E(m.id)}" style="margin-top:8px">この会議を削除</button></div>`}).join('')||'<p class="empty">まだありません。</p>')}
 const go=v=>{view=v;for(const k of['list','live','add','all','meetings'])$('v-'+k).hidden=k!==v;kinds();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v==='meetings')meetings();if(v==='all')allView();if(v==='live'&&!$('l-date').value)$('l-date').value=today()};
 $('nav').onclick=e=>e.target.dataset.v&&go(e.target.dataset.v);
 $('stores').onclick=e=>{const b=e.target.closest('button');if(b){store=b.dataset.s;const x=$('stores').scrollLeft;list();$('stores').scrollLeft=x}};
@@ -271,7 +281,10 @@ $('f').onsubmit=e=>e.preventDefault();
 const S=(v,n=600)=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,n):'',D=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
 const sums=a=>(Array.isArray(a)?a:[]).filter(s=>S(s?.text)).map(s=>({store:S(s.store,30)||COMMON,text:S(s.text,1500)}));
 const norm=(a,sts)=>(Array.isArray(a)?a:[]).flatMap(x=>{if(!S(x?.text)||!K[x.type])return[];let st=(Array.isArray(x.stores)?x.stores:[x.stores]).flatMap(s=>/^両店/.test(S(s))?(sts?.length?sts:cfg.stores):[S(s,30)]).filter(Boolean);if(!st.length)st=[COMMON];
- return[...new Set(st)].map(s=>({id:uid(),use:true,type:x.type,store:s,text:S(x.text),who:S(x.who,60),due:D(x.due),pri:/^[高中低]$/.test(x.pri)?x.pri:'',note:S(x.note),quote:S(x.quote,120),q:S(x.q,200)}))});
+ return[...new Set(st)].map(s=>grade({id:uid(),use:true,type:x.type,store:s,text:S(x.text),who:S(x.who,60),due:D(x.due),pri:/^[高中低]$/.test(x.pri)?x.pri:'',note:S(x.note),quote:S(x.quote,120),q:S(x.q,200),why:S(x.why,200)}))});
+/* ノウハウは、結果の裏付けがあるものだけ。無いもの・予想のものは保存から外しておき、残すかは確認画面で人が決める */
+const WEAK='結果の裏付けが無いので保存から外しています。残すならチェックを入れてください',GUESS=/かもしれ|思われ|と思う|と思い|期待|見込み|検討|はずだ|有効そう|[良よ]さそう|できそう|ありそう/;
+function grade(x){if(x.type!=='know')return x;const ok=(x.why||'').length>3&&!GUESS.test(x.text+x.why);x.use=ok;x.note=x.note.replace(/(^| \/ )結果: .*$/,'');if(ok)x.note=[x.note,'結果: '+x.why].filter(Boolean).join(' / ');if(!ok)x.q=x.q||WEAK;else if(x.q===WEAK)x.q='';return x}
 
 /* ---- 参加する店舗を選ぶ(会議のたびに足し引きできる) ---- */
 let addSt=ls.get('addstores')||[],pkOpen={};
@@ -288,7 +301,19 @@ function teams(){const all=shops();
   $(id).hidden=!all.length;
   $(id).innerHTML=!pkOpen[id]?`<div class="now"><span class="sub">参加する店舗</span>${E(v.join('・'))}</div><button type="button" data-edit="1">店舗を変える</button>`
   :`<p>参加する店舗${v.length?' '+v.length:''}</p>${v.map(s=>`<button type="button" data-del="${E(s)}" aria-label="${E(s)}を外す">${E(s)} ×</button>`).join('')||`<span class="sub">${live?'下から店舗を足してください':'選ばないときは '+E(cfg.stores.join('・'))+' のやることを拾います'}</span>`}${rest.length?`<hr><p>店舗を追加</p>${rest.map(s=>`<button type="button" data-add="${E(s)}" aria-label="${E(s)}を足す">＋${E(s)}</button>`).join('')}`:''}<details><summary>まとめて選ぶ</summary><div class="team">${cfg.teams.map((t,i)=>`<button type="button" class="sub" data-grp="${i}">${E(t.name)} をまとめて足す</button>`).join('')}${rest.length?'<button type="button" class="sub" data-grp="all">全店舗を足す</button>':''}${v.length?'<button type="button" class="sub" data-grp="none">全部外す</button>':''}</div></details><button type="button" class="pri" data-go="1" ${v.length?'':'disabled'}>${p.go}</button>`}
- $('l-body').hidden=!$('l-team').hidden&&pkOpen['l-team']&&!full()&&!on&&!L.items.length}
+ $('l-body').hidden=!$('l-team').hidden&&pkOpen['l-team']&&!full()&&!on&&!L.items.length;hw()}
+/* ---- 前回の宿題: 選んだ店舗の、終わっていないアクションと持ち越し ----
+ * SV会議のものは、会議名がSV会議のときだけ出す(定例会議で画面を見せても漏れないように) */
+const hwDone=new Set;let hwAll=false;
+function hw(){
+ const sts=L.stores||[],svM=kindOf($('l-title').value)===SV,mine=all.filter(x=>(sts.includes(x.store)||x.store===COMMON)&&(kindOf(x.mt,x.mid)===SV)===svM),last={};
+ for(const x of mine)if(x.md>(last[x.store]||''))last[x.store]=x.md;
+ const open=sts.length?mine.filter(x=>todo(x)&&(!x.done||hwDone.has(x.id))):[],near=open.filter(x=>x.md===last[x.store]||x.type==='hold'||(x.due&&x.due<today())),xs=(hwAll?open:near).sort((a,b)=>(a.type==='hold')-(b.type==='hold')||order(a,b)),rest=open.length-near.length,left=near.filter(x=>!x.done).length;
+ const b=$('hw');b.hidden=!open.length;b.firstElementChild.textContent='前回の宿題 '+left+'件';
+ b.lastElementChild.innerHTML='<p class="sub">前回の会議で決まったこと、期限切れ、持ち越しです。終わったものはチェックを付けてください。</p>'+[...sts,COMMON].map(s=>{const l=xs.filter(x=>x.store===s);return l.length?`<h3>${E(s)}</h3>${l.map(x=>line(x,false)).join('')}`:''}).join('')+(rest&&!hwAll?`<p><button type="button" data-hwall="1">それより前の${rest}件も見る</button></p>`:'')}
+$('hw').onclick=e=>{if(e.target.dataset.hwall){hwAll=true;return hw()}const r=e.target.closest('.it'),x=r&&all.find(x=>x.id===r.dataset.i);if(!x)return;
+ if(e.target.type==='checkbox'){hwDone.add(x.id);patch(x,{done:e.target.checked}).then(hw);hw()}else if(e.target.closest('.t'))edit(x,d=>{patch(x,d).then(hw);hw()},()=>drop(x).then(hw))};
+$('l-title').addEventListener('input',()=>hw());
 for(const id in PK)$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PK[id],d=b.dataset,v=p.get(),pick=a=>p.set(shops().filter(s=>a.includes(s)));
  if(d.add)pick([...v,d.add]);else if(d.del)pick(v.filter(s=>s!==d.del));else if(d.grp)pick(d.grp==='none'?[]:d.grp==='all'?shops():[...v,...cfg.teams[d.grp].stores]);
  else if(d.edit)pkOpen[id]=true;else if(d.go){if(!v.length)return;p.ok();pkOpen[id]=false}
@@ -339,7 +364,7 @@ function guard(){
  if(!rec){if(!again&&!document.hidden)listen()}
  else if(!worked){if(n-tEvt>15000)why('マイクの許可を待っています。許可の表示が出ていなければ、一時停止を押してからもう一度始めてください',true)}
  else if(n-tEvt>(alive?60000:15000)){const r=rec,dead=!alive;rec=null;commit();hear();try{r.abort()}catch{}if(dead&&++bad>=3){err='';return halt()}retry(300)}
- else if(n-tHeard>45000&&$('lwhy').hidden)why('しばらく声が届いていません。話しているのに文字が出ないときは、端末を近づけるか、一時停止してから始め直してください',true)}
+ else if(n-tHeard>45000&&$('lwhy').hidden)why('しばらく声が届いていません。話しているのに文字が出ないときは、端末を近づけるか、一時停止してから始め直してください。ZOOMの声は、パソコンのスピーカーから出してください',true)}
 const unlock=()=>{const l=lock;lock=null;l?.release?.()?.catch?.(()=>{})};
 const wake=async()=>{try{const l=await navigator.wakeLock?.request('screen');if(!l)return;unlock();lock=l;if(!on||document.hidden)unlock()}catch{}};
 function pause(){if(!on)return;on=false;const r=rec;clearTimeout(again);again=0;clearInterval(timer);gone=0;if(note)why('');try{r?.stop()}catch{}setTimeout(()=>{if(!on&&(!rec||rec===r)){rec=null;commit();hear();lbtn()}},700);unlock();hear();lbtn()}
@@ -357,20 +382,20 @@ function organize(force){
  if(!neu.trim()||(!force&&neu.length<MIN))return Promise.resolve();
  $('lmsg').textContent='整理しています…';
  return working=(async()=>{try{
-  const r=await api('aiLive',{stores:L.stores||[],title:$('l-title').value,date:$('l-date').value||today(),text:neu,before:t.slice(0,from),sum:L.sum,items:L.items.map(({id,type,store,text,who,due,note})=>({id,type,store,text,who,due,note})),dropped:L.dropped});
+  const r=await api('aiLive',{v:2,stores:L.stores||[],title:$('l-title').value,date:$('l-date').value||today(),text:neu,before:t.slice(0,from),sum:L.sum,items:L.items.map(({id,type,store,text,who,due,note,why})=>({id,type,store,text,who,due,note,why})),dropped:L.dropped});
   fresh=new Set;const s=sums(r?.summary);if(s.length)L.sum=s;
-  for(const u of Array.isArray(r?.update)?r.update:[]){const x=L.items.find(x=>x.id===u?.id);if(!x||x.mine)continue;for(const k of['text','who','note','q'])if(S(u[k]))x[k]=S(u[k]);if(D(u.due))x.due=u.due;fresh.add(x.id)}
+  for(const u of Array.isArray(r?.update)?r.update:[]){const x=L.items.find(x=>x.id===u?.id);if(!x||x.mine)continue;for(const k of['text','who','note','q','why'])if(S(u[k]))x[k]=S(u[k]);if(D(u.due))x.due=u.due;grade(x);fresh.add(x.id)}
   for(const x of norm(r?.add,L.stores))if(!L.items.some(y=>y.store===x.store&&y.type===x.type&&y.text===x.text)){L.items.push(x);fresh.add(x.id)}
   L.used=from+neu.length;lsave();board();$('lmsg').textContent=hm(Date.now())+' に整理しました';return true
  }catch(e){$('lmsg').textContent=e.message;return false}finally{working=null}})()}
-function board(){$('board').innerHTML=(L.sum.length?`<div class="sum"><h3>ここまでの要約</h3>${L.sum.map(s=>`<p class="sub"><b>${E(s.store)}</b></p><p>${E(s.text)}</p>`).join('')}</div>`:'')+(L.items.length?'<div class="cols">'+Object.keys(K).map(k=>{const l=L.items.filter(x=>x.type===k).reverse();return`<div><h2 class="tape ${k}">${K[k]} ${l.length}</h2>${l.map(x=>`<div class="it n ${fresh.has(x.id)?'new':''}" data-i="${E(x.id)}"><div><button class="t">${E(x.text)}</button>${meta(x)}</div></div>`).join('')||'<p class="empty">まだありません</p>'}</div>`}).join('')+'</div>':'')}
-$('board').onclick=e=>{const r=e.target.closest('.it');if(!r||!e.target.closest('.t'))return;const x=L.items.find(x=>x.id===r.dataset.i);if(!x)return;fresh=new Set;edit(x,d=>{Object.assign(x,d,{mine:true});lsave();board()},()=>{L.items=L.items.filter(y=>y!==x);L.dropped.push(x.text);lsave();board()})};
+function board(){$('board').innerHTML=(L.sum.length?`<div class="sum"><h3>ここまでの要約</h3>${L.sum.map(s=>`<p class="sub"><b>${E(s.store)}</b></p><p>${E(s.text)}</p>`).join('')}</div>`:'')+(L.items.length?cols(L.items.filter(x=>x.use!==false).reverse(),x=>`<div class="it n ${fresh.has(x.id)?'new':''}" data-i="${E(x.id)}"><div><button class="t">${E(x.text)}</button>${meta(x)}</div></div>`,'まだありません'):'')}
+$('board').onclick=e=>{const r=e.target.closest('.it');if(!r||!e.target.closest('.t'))return;const x=L.items.find(x=>x.id===r.dataset.i);if(!x)return;fresh=new Set;edit(x,d=>{Object.assign(x,d,{mine:true,use:true});lsave();board()},()=>{L.items=L.items.filter(y=>y!==x);L.dropped.push(x.text);lsave();board()})};
 $('lnow').onclick=()=>organize(true);
 $('lend').onclick=async()=>{$('lend').disabled=true;try{if(on){pause();await wait(900)}await working;for(let i=0;i<20&&full().slice(L.used).trim();i++)if(await organize(true)===false)return toast('最後の部分を整理できませんでした。もう一度「終えて確認する」を押してください');
  if(!L.items.length&&!L.sum.length)return toast('整理できる内容がまだありません');
- R={team:label(L.stores||[]),stores:L.stores||[],title:withTeam($('l-title').value.trim()||'会議',label(L.stores||[])),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:L.items.map(({mine,...x})=>({...x,use:true})),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
+ R={team:label(L.stores||[]),stores:L.stores||[],title:withTeam($('l-title').value.trim()||'会議',label(L.stores||[])),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:L.items.map(({mine,...x})=>({...x,use:x.use!==false})),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
 $('lcopy').onclick=()=>copy(full(),'文字起こしをコピーしました');
-const lreset=()=>{L=blank(L.stores||[]);pkOpen={};teams();cur=[];part='';ls.set('live',null);$('l-title').value='';$('l-date').value=today();hear();why('');$('lmsg').textContent='';board();lbtn()};
+const lreset=()=>{L=blank(L.stores||[]);pkOpen={};hwDone.clear();hwAll=false;$('hw').open=false;teams();cur=[];part='';ls.set('live',null);$('l-title').value='';$('l-date').value=today();hear();why('');$('lmsg').textContent='';board();lbtn()};
 $('lclr').onclick=e=>{if(e.target.textContent!=='もう一度押すと消えます'){e.target.textContent='もう一度押すと消えます';return}lreset()};
 
 /* ---- 取り込み ---- */
@@ -386,7 +411,21 @@ async function readFile(f){
  if(n.endsWith('.docx')){if(!window.mammoth)await lib(C+'mammoth/1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:b})).value}
  if(n.endsWith('.pdf')){if(!window.pdfjsLib)await lib(C+'pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=C+'pdf.js/3.11.174/pdf.worker.min.js';const p=await pdfjsLib.getDocument({data:b}).promise;let o='';for(let i=1;i<=p.numPages;i++)o+=(await(await p.getPage(i)).getTextContent()).items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')+'\n';if(!o.trim())throw Error('文字のないPDFです。写真として入れてください');return o}
  if(/\.xlsx?$/.test(n)){if(!window.XLSX)await lib(C+'xlsx/0.18.5/xlsx.full.min.js');const w=XLSX.read(b);return w.SheetNames.map(s=>'【'+s+'】\n'+XLSX.utils.sheet_to_csv(w.Sheets[s],{FS:'\t'})).join('\n')}
- let t=dec(b);if(/\.(vtt|srt)$/.test(n))t=t.replace(/^WEBVTT.*$/m,'').replace(/^\d+\s*$/gm,'').replace(/^.*-->.*$/gm,'').replace(/\n{2,}/g,'\n');return t}
+ let t=dec(b);return talk(t,/\.(vtt|srt)$/.test(n))}
+/* ZOOMなどの文字起こしを「名前: 発言」に直す。時刻と番号を消し、同じ人の続きは1つにまとめる。その形でないふつうの文章は変えない */
+function talk(t,cap){
+ const T='\\d{1,2}:\\d\\d(?::\\d\\d)?(?:[.,]\\d+)?',head=new RegExp('^(?:\\[(.{1,40}?)\\]\\s*'+T+'|'+T+'\\s+(.{1,40}?)|(.{1,40}?)\\s+'+T+')$'),inl=new RegExp('^'+T+'\\s+(.{1,40}?)\\s*[::]\\s*(.+)$');
+ const ls=t.replace(/\r/g,'').split('\n').map(s=>s.trim());if(!cap&&ls.filter(s=>head.test(s)||inl.test(s)).length<3)return t;
+ const o=[];let who='',m;const put=(w,s)=>{const p=o.at(-1);if(p&&p.w===w)p.s+=' '+s;else o.push({w,s})};
+ for(let s of ls){if(!s||/^WEBVTT/.test(s)||/^\d+$/.test(s)||s.includes('-->')||/^(NOTE|Kind:|Language:)/.test(s))continue;
+  if(m=s.match(/^<v ([^>]{1,40})>(.*)$/)){who=m[1];put(who,m[2].replace(/<[^>]+>/g,''));continue}
+  if(m=s.match(inl)){who=m[1];put(who,m[2]);continue}
+  if(m=s.match(head)){who=(m[1]||m[2]||m[3]).replace(/[::]$/,'');continue}
+  if(cap&&(m=s.match(/^([^::。、]{1,30})[::]\s+(.+)$/))){who=m[1];put(who,m[2]);continue}
+  put(cap&&!who?'':who,s)}
+ return o.map(x=>(x.w?x.w+': ':'')+x.s).join('\n')}
+/* ZOOMが付けるファイル名は会議名にしない。GMT…の時刻は日本の日付に直す */
+const zoomName=n=>/^(GMT\d{8}|meeting_saved|audio_transcript|closed_caption)|transcript/i.test(n),zoomDate=n=>{const m=n.match(/GMT(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/);return m?new Date(Date.UTC(m[1],m[2]-1,m[3],+m[4]+9,m[5])).toISOString().slice(0,10):''};
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82).split(',')[1]};
 $('file').parentElement.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
 $('file').onchange=async e=>{const s=sess,fs=[...e.target.files];e.target.value='';
@@ -394,7 +433,7 @@ $('file').onchange=async e=>{const s=sess,fs=[...e.target.files];e.target.value=
   if(/^(audio|video)\//.test(f.type)||/\.(m4a|mp3|wav|amr|3gp|aac|ogg|mp4|mov)$/i.test(f.name)){$('audiobox').hidden=false;$('audiobox').scrollIntoView({block:'center'});continue}
   try{if(f.type.startsWith('image/')){if(photos.length>=8){toast('写真は一度に8枚までです');continue}const p=await shrink(f);if(s!==sess)return;photos.push(p);count();toast('写真を追加しました');continue}
    if(!/\.(txt|md|csv|tsv|vtt|srt|docx|pdf|xlsx?|json)$/i.test(f.name)){toast(f.name+' は読めない形式です');continue}
-   $('gomsg').textContent=f.name+' を読んでいます…';const t=await readFile(f);if(s!==sess)return;addText(t,f.name.replace(/\.\w+$/,''),pd(f.name));toast(f.name+' を入れました')}catch(x){toast(f.name+': '+(x.message||'読めませんでした'))}$('gomsg').textContent=''}};
+   $('gomsg').textContent=f.name+' を読んでいます…';const t=await readFile(f);if(s!==sess)return;addText(t,zoomName(f.name)?'':f.name.replace(/\.\w+$/,''),zoomDate(f.name)||pd(f.name));toast(f.name+' を入れました')}catch(x){toast(f.name+': '+(x.message||'読めませんでした'))}$('gomsg').textContent=''}};
 const box=h=>{$('drivebox').innerHTML=h;$('drivebox').hidden=false};let bk=null;
 const driveHome=()=>box(`<h3>議事録を選ぶ</h3>${cfg.sources.map(s=>`<button class="pick" data-src="${s.i}">${E(s.title)}</button>`).join('')||'<p>まだ登録がありません。</p>'}<p class="sub" style="margin-top:10px">増やすときは、スプレッドシートの「設定」タブに名前とURLを書き足してください。</p>`);
 $('drive').onclick=()=>$('drivebox').hidden?driveHome():$('drivebox').hidden=true;
@@ -410,7 +449,7 @@ $('go').onclick=async()=>{
  const tick=setInterval(()=>{if(!cancel)$('gomsg').textContent=`${step} ${Math.round((Date.now()-t0)/1000)}秒`},1000);
  try{const o={title:'',date:'',sum:[],items:[]};
   for(let i=0;i<parts.length;i++){step=parts.length>1?`${parts.length}回に分けて整理中(${i+1}回目)`:'整理しています';$('gomsg').textContent=step;
-   const r=await api('aiFull',{stores:st,text:parts[i],title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos});if(cancel)return;
+   const r=await api('aiFull',{v:2,stores:st,text:parts[i],title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos});if(cancel)return;
    o.title=o.title||S(r?.title,80);o.date=o.date||D(r?.date);o.sum.push(...sums(r?.summary));o.items.push(...norm(r?.items,st))}
   if(parts.length>1&&o.items.length){step='重なりをまとめています';const r=await api('aiMerge',{items:o.items.map((x,i)=>[i,x.store,K[x.type],x.text,x.due].join('|')).join('\n'),sum:JSON.stringify(o.sum)}).catch(()=>null);if(cancel)return;
    if(r){const d=new Set((Array.isArray(r.drop)?r.drop:[]).map(Number));if(d.size<o.items.length/2)o.items=o.items.filter((_,i)=>!d.has(i));const s=sums(r.summary);if(s.length)o.sum=s}}
@@ -431,7 +470,7 @@ $('review').onclick=async e=>{
  if(e.target.id==='r-back'){const l=R.live;R=null;keep();review();if(l)go('live');return}
  const r=e.target.closest('.rv');if(r&&e.target.closest('.t')){const x=R.items.find(x=>x.id===r.dataset.i);return edit(x,d=>{Object.assign(x,d);keep();review()},()=>{R.items=R.items.filter(y=>y!==x);keep();review()})}
  if(e.target.id==='r-save'){if(!R.date)return toast('会議日を入れてください');e.target.disabled=true;e.target.textContent='保存しています…';busy++;
-  try{const v=await api('save',{team:R.team||'',id:R.id,title:R.title.trim()||'会議',date:R.date,sum:R.sum.filter(s=>s.text.trim()),items:R.items.filter(x=>x.use)});if(R.live)lreset();else{photos=[];for(const i of['text','title','date'])$(i).value=''}const msg=showKind(R.title.trim()||'会議',R.id,R.date);R=null;count();keep();review();store='';take(v);go('list');scrollTo(0,0);toast(msg)}
+  try{const v=await api('save',{team:R.team||'',id:R.id,title:R.title.trim()||'会議',date:R.date,sum:R.sum.filter(s=>s.text.trim()),items:R.items.filter(x=>x.use).map(x=>x.q===WEAK?{...x,q:''}:x)});if(R.live)lreset();else{photos=[];for(const i of['text','title','date'])$(i).value=''}const msg=showKind(R.title.trim()||'会議',R.id,R.date);R=null;count();keep();review();store='';take(v);go('list');scrollTo(0,0);toast(msg)}
   catch(x){toast(x.message);e.target.disabled=false;e.target.textContent='この内容で保存'}finally{busy--}}};
 
 /* ---- 全体まとめ ---- */
