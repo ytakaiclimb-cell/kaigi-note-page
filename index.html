@@ -82,7 +82,7 @@ main{padding-block:20px 90px}
 </section>
 
 <style>
-.team{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.team p{width:100%;font-weight:700;font-size:14px}.team p.sub{font-weight:500}.team button{border-color:var(--line)}.team button[aria-pressed=true]{background:var(--y);color:#17171a;border-color:#17171a}
+.team{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:center}.team p{width:100%;font-weight:700;font-size:14px}.team p.sub{font-weight:500}.team button{border-color:var(--line)}.team button[data-del]{background:var(--y);color:#17171a;border-color:#17171a}.team button.pri{width:100%;border-color:var(--ink);position:sticky;bottom:12px;min-height:52px;opacity:1}.team button.pri:disabled{background:var(--soft);color:var(--sub);border-color:var(--line)}.team details{width:100%}.team summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:700;font-size:14px}.team .team{margin:0 0 8px}.team .now{flex:1 1 200px;min-width:0;font-weight:700}.team .now .sub{display:block;font-weight:500}.team hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
 #v-all{max-width:860px}.pk{margin:12px 0}.pk label{display:flex;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line);font-size:16px}.pk input{width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--ink)}#v-all h4{margin:14px 0 2px;font-size:15px}#v-all ul{margin:0;padding-left:1.3em}#v-all .mt{margin-top:14px}
 #gate form{display:grid;gap:14px;max-width:460px}
 .rec{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
@@ -97,6 +97,7 @@ main{padding-block:20px 90px}
 <section id="v-live" hidden>
 <h2>話した内容を、その場で整理する</h2>
 <div id="l-team" class="team" hidden></div>
+<div id="l-body">
 <div class="two"><label>会議名<input id="l-title" placeholder="例: 店長会議"></label><label>会議日<input id="l-date" type="date"></label></div>
 <div class="kd" data-for="l-title"><span class="sub">会議名に入れる</span><button type="button" data-k="SV会議">SV会議</button><button type="button" data-k="定例会議">定例会議</button></div>
 <div class="rec"><button id="rec" type="button">会議を始める</button><button id="lnow" type="button" hidden>いま整理する</button><button id="lend" type="button" class="pri" hidden>終えて確認する</button><span id="lmsg" class="sub" role="status"></span></div>
@@ -105,6 +106,7 @@ main{padding-block:20px 90px}
 <div class="add1"><input id="ladd" placeholder="手で書き足す" aria-label="手で書き足す"><button id="laddb" type="button">足す</button></div>
 <div class="row"><button id="lcopy" type="button" hidden>文字起こしをコピー</button><button id="lclr" type="button" hidden>消して最初から</button></div>
 <div id="board" style="margin-top:20px"></div>
+</div>
 </section>
 
 <style>
@@ -203,10 +205,10 @@ const kinds=()=>{const etc=[...meets,...alls].some(m=>kindOf(m.title,m.id)===ETC
  $('kinds').hidden=!meets.length||!['list','all','meetings'].includes(view);$('kinds').innerHTML=['',...ks,...etc?[ETC]:[]].map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===kind}">${k||'すべて'}</button>`).join('')};
 /* ---- 合言葉の入れ直し(前の人のデータを残さない) ---- */
 let sv=null;
-const DATA=['draft','live','kind','team','addteam'];
+const DATA=['draft','live','kind','stores','addstores','team','addteam'];
 const looksSv=()=>{const d=ls.get('draft')||{},l=ls.get('live')||{};return[d.title,d.R?.title,l.title].some(t=>kindOf(t)===SV)};
 /* 画面の上に残った内容をすべて捨てる。端末の控えは forget で消す */
-function wipe(){sess++;cancel=true;stopRec();L=blank('');cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind=addTeam='';cfg={stores:[],sources:[],url:'',teams:[]};onSave=onDel=null;
+function wipe(){sess++;cancel=true;stopRec();L=blank([]);cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind='';addSt=[];pkOpen={};cfg={stores:[],sources:[],url:'',teams:[]};onSave=onDel=null;
  for(const i of['text','title','date','l-title','l-date','find','ladd','pass',...F.map(k=>'e-'+k)])$(i).value='';if($('dlg').open)$('dlg').close();
  for(const i of['e-quote','lmsg','gomsg','drivebox','v-all','v-meetings'])$(i).textContent='';$('drivebox').hidden=$('audiobox').hidden=$('toast').hidden=true;why('');count();review();hear();board();lbtn();teams();kinds();list()}
 const forget=()=>DATA.forEach(k=>ls.set(k,null));
@@ -268,21 +270,37 @@ $('f').onsubmit=e=>e.preventDefault();
 /* ---- AIの返事をそろえる ---- */
 const S=(v,n=600)=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,n):'',D=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
 const sums=a=>(Array.isArray(a)?a:[]).filter(s=>S(s?.text)).map(s=>({store:S(s.store,30)||COMMON,text:S(s.text,1500)}));
-const tstores=t=>cfg.teams.find(x=>x.name===t)?.stores||cfg.stores;
-const norm=(a,team)=>(Array.isArray(a)?a:[]).flatMap(x=>{if(!S(x?.text)||!K[x.type])return[];let st=(Array.isArray(x.stores)?x.stores:[x.stores]).flatMap(s=>/^両店/.test(S(s))?tstores(team):[S(s,30)]).filter(Boolean);if(!st.length)st=[COMMON];
+const norm=(a,sts)=>(Array.isArray(a)?a:[]).flatMap(x=>{if(!S(x?.text)||!K[x.type])return[];let st=(Array.isArray(x.stores)?x.stores:[x.stores]).flatMap(s=>/^両店/.test(S(s))?(sts?.length?sts:cfg.stores):[S(s,30)]).filter(Boolean);if(!st.length)st=[COMMON];
  return[...new Set(st)].map(s=>({id:uid(),use:true,type:x.type,store:s,text:S(x.text),who:S(x.who,60),due:D(x.due),pri:/^[高中低]$/.test(x.pri)?x.pri:'',note:S(x.note),quote:S(x.quote,120),q:S(x.q,200)}))});
 
-/* ---- チーム選択 ---- */
-let addTeam=ls.get('addteam')||'';
-function teams(){for(const[id,v]of[['l-team',L.team||''],['a-team',addTeam]]){$(id).hidden=!cfg.teams.length;$(id).innerHTML='<p>チーム</p>'+['',...cfg.teams.map(t=>t.name)].map(t=>`<button type="button" data-t="${E(t)}" aria-pressed="${t===v}">${E(t||'分けない')}</button>`).join('')+`<p class="sub">${E(tstores(v).join('・'))} のやることを拾います</p>`}}
-$('l-team').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;L.team=t;ls.set('team',t);lsave();teams()};
-$('a-team').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;addTeam=t;ls.set('addteam',t);teams()};
-const withTeam=(n,t)=>t&&!n.includes(t)?n+' '+t:n;
+/* ---- 参加する店舗を選ぶ(会議のたびに足し引きできる) ---- */
+let addSt=ls.get('addstores')||[],pkOpen={};
+/* 選べる店舗: 「設定」タブの担当店舗と、チームの店舗の全部 */
+const shops=()=>[...new Set([...cfg.stores,...cfg.teams.flatMap(t=>t.stores)])].filter(s=>s!==COMMON);
+const same=(a,b)=>a.length===b.length&&a.every(s=>b.includes(s));
+/* 記録に残す名前: 全店舗 / 設定のチームと同じ組み合わせならその名前 / それ以外は店舗名を並べる */
+const label=a=>!a.length?'':a.length>1&&same(a,shops())?'全店舗':cfg.teams.find(t=>same(a,t.stores))?.name||a.join('・');
+const PK={'l-team':{get:()=>L.stores||[],set(a){L.stores=a;ls.set('stores',a);lsave()},done:()=>!!L.ok,ok(){L.ok=true;lsave()},go:'この店舗で会議を進める'},
+ 'a-team':{get:()=>addSt,set(a){addSt=a;ls.set('addstores',a)},done:()=>addSt.length>0,ok(){},go:'この店舗で進める'}};
+function teams(){const all=shops();
+ if(all.length){if(!L.stores)L.stores=[...cfg.teams.find(t=>t.name===L.team)?.stores||[]];L.stores=L.stores.filter(s=>all.includes(s));addSt=addSt.filter(s=>all.includes(s))}
+ for(const id in PK){const p=PK[id],v=p.get(),rest=all.filter(s=>!v.includes(s)),live=id==='l-team';if(pkOpen[id]===undefined&&all.length)pkOpen[id]=!(p.done()&&v.length);
+  $(id).hidden=!all.length;
+  $(id).innerHTML=!pkOpen[id]?`<div class="now"><span class="sub">参加する店舗</span>${E(v.join('・'))}</div><button type="button" data-edit="1">店舗を変える</button>`
+  :`<p>参加する店舗${v.length?' '+v.length:''}</p>${v.map(s=>`<button type="button" data-del="${E(s)}" aria-label="${E(s)}を外す">${E(s)} ×</button>`).join('')||`<span class="sub">${live?'下から店舗を足してください':'選ばないときは '+E(cfg.stores.join('・'))+' のやることを拾います'}</span>`}${rest.length?`<hr><p>店舗を追加</p>${rest.map(s=>`<button type="button" data-add="${E(s)}" aria-label="${E(s)}を足す">＋${E(s)}</button>`).join('')}`:''}<details><summary>まとめて選ぶ</summary><div class="team">${cfg.teams.map((t,i)=>`<button type="button" class="sub" data-grp="${i}">${E(t.name)} をまとめて足す</button>`).join('')}${rest.length?'<button type="button" class="sub" data-grp="all">全店舗を足す</button>':''}${v.length?'<button type="button" class="sub" data-grp="none">全部外す</button>':''}</div></details><button type="button" class="pri" data-go="1" ${v.length?'':'disabled'}>${p.go}</button>`}
+ $('l-body').hidden=!$('l-team').hidden&&pkOpen['l-team']&&!full()&&!on&&!L.items.length}
+for(const id in PK)$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PK[id],d=b.dataset,v=p.get(),pick=a=>p.set(shops().filter(s=>a.includes(s)));
+ if(d.add)pick([...v,d.add]);else if(d.del)pick(v.filter(s=>s!==d.del));else if(d.grp)pick(d.grp==='none'?[]:d.grp==='all'?shops():[...v,...cfg.teams[d.grp].stores]);
+ else if(d.edit)pkOpen[id]=true;else if(d.go){if(!v.length)return;p.ok();pkOpen[id]=false}
+ teams();if(d.go&&id==='l-team')$('l-team').scrollIntoView({block:'nearest'});($(id).querySelector(d.go?'[data-edit]':'[data-add],[data-go]'))?.focus({preventScroll:true})};
+/* 会議名に付ける短い名前。店舗が多いときは「ほか」にまとめる */
+const short=t=>{const a=t.split('・');return a.length>4?a.slice(0,3).join('・')+'ほか'+(a.length-3)+'店舗':t};
+const withTeam=(n,t)=>t&&!n.includes(short(t))?n+' '+short(t):n;
 
 /* ---- 会議中(その場で文字起こし+整理) ---- */
 const EVERY=60000,MIN=80;
-const blank=team=>({id:uid(),text:'',used:0,items:[],sum:[],dropped:[],title:'',date:'',team});
-let L=ls.get('live')||blank(ls.get('team')||'');
+const blank=stores=>({id:uid(),text:'',used:0,items:[],sum:[],dropped:[],title:'',date:'',stores,ok:false});
+let L=ls.get('live')||blank(ls.get('stores')||[]);
 let rec=null,on=false,cur=[],part='',timer=null,lock=null,working=null,lastRun=0,fresh=new Set;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,phone=/Android/i.test(navigator.userAgent);
 const full=()=>L.text+(cur.length?(L.text?'\n':'')+cur.join('\n'):'');
@@ -339,10 +357,10 @@ function organize(force){
  if(!neu.trim()||(!force&&neu.length<MIN))return Promise.resolve();
  $('lmsg').textContent='整理しています…';
  return working=(async()=>{try{
-  const r=await api('aiLive',{team:L.team||'',title:$('l-title').value,date:$('l-date').value||today(),text:neu,before:t.slice(0,from),sum:L.sum,items:L.items.map(({id,type,store,text,who,due,note})=>({id,type,store,text,who,due,note})),dropped:L.dropped});
+  const r=await api('aiLive',{stores:L.stores||[],title:$('l-title').value,date:$('l-date').value||today(),text:neu,before:t.slice(0,from),sum:L.sum,items:L.items.map(({id,type,store,text,who,due,note})=>({id,type,store,text,who,due,note})),dropped:L.dropped});
   fresh=new Set;const s=sums(r?.summary);if(s.length)L.sum=s;
   for(const u of Array.isArray(r?.update)?r.update:[]){const x=L.items.find(x=>x.id===u?.id);if(!x||x.mine)continue;for(const k of['text','who','note','q'])if(S(u[k]))x[k]=S(u[k]);if(D(u.due))x.due=u.due;fresh.add(x.id)}
-  for(const x of norm(r?.add,L.team))if(!L.items.some(y=>y.store===x.store&&y.type===x.type&&y.text===x.text)){L.items.push(x);fresh.add(x.id)}
+  for(const x of norm(r?.add,L.stores))if(!L.items.some(y=>y.store===x.store&&y.type===x.type&&y.text===x.text)){L.items.push(x);fresh.add(x.id)}
   L.used=from+neu.length;lsave();board();$('lmsg').textContent=hm(Date.now())+' に整理しました';return true
  }catch(e){$('lmsg').textContent=e.message;return false}finally{working=null}})()}
 function board(){$('board').innerHTML=(L.sum.length?`<div class="sum"><h3>ここまでの要約</h3>${L.sum.map(s=>`<p class="sub"><b>${E(s.store)}</b></p><p>${E(s.text)}</p>`).join('')}</div>`:'')+(L.items.length?'<div class="cols">'+Object.keys(K).map(k=>{const l=L.items.filter(x=>x.type===k).reverse();return`<div><h2 class="tape ${k}">${K[k]} ${l.length}</h2>${l.map(x=>`<div class="it n ${fresh.has(x.id)?'new':''}" data-i="${E(x.id)}"><div><button class="t">${E(x.text)}</button>${meta(x)}</div></div>`).join('')||'<p class="empty">まだありません</p>'}</div>`}).join('')+'</div>':'')}
@@ -350,9 +368,9 @@ $('board').onclick=e=>{const r=e.target.closest('.it');if(!r||!e.target.closest(
 $('lnow').onclick=()=>organize(true);
 $('lend').onclick=async()=>{$('lend').disabled=true;try{if(on){pause();await wait(900)}await working;for(let i=0;i<20&&full().slice(L.used).trim();i++)if(await organize(true)===false)return toast('最後の部分を整理できませんでした。もう一度「終えて確認する」を押してください');
  if(!L.items.length&&!L.sum.length)return toast('整理できる内容がまだありません');
- R={team:L.team||'',title:withTeam($('l-title').value.trim()||'会議',L.team),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:L.items.map(({mine,...x})=>({...x,use:true})),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
+ R={team:label(L.stores||[]),stores:L.stores||[],title:withTeam($('l-title').value.trim()||'会議',label(L.stores||[])),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:L.items.map(({mine,...x})=>({...x,use:true})),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
 $('lcopy').onclick=()=>copy(full(),'文字起こしをコピーしました');
-const lreset=()=>{L=blank(L.team||'');teams();cur=[];part='';ls.set('live',null);$('l-title').value='';$('l-date').value=today();hear();why('');$('lmsg').textContent='';board();lbtn()};
+const lreset=()=>{L=blank(L.stores||[]);pkOpen={};teams();cur=[];part='';ls.set('live',null);$('l-title').value='';$('l-date').value=today();hear();why('');$('lmsg').textContent='';board();lbtn()};
 $('lclr').onclick=e=>{if(e.target.textContent!=='もう一度押すと消えます'){e.target.textContent='もう一度押すと消えます';return}lreset()};
 
 /* ---- 取り込み ---- */
@@ -388,22 +406,22 @@ const cut=t=>{const N=14000,o=[],head=t.includes('\t')?t.split('\n')[0].slice(0,
 $('stop').onclick=()=>{cancel=true;$('gomsg').textContent='止めています…'};
 $('go').onclick=async()=>{
  const text=$('text').value.trim();if(!text&&!photos.length)return toast('議事録を入れてください');
- cancel=false;const parts=text?cut(text):[''];$('go').disabled=true;$('stop').hidden=false;const t0=Date.now();let step='';
+ cancel=false;const st=[...addSt],parts=text?cut(text):[''];/* st: 途中で店舗を変えても、始めたときの店舗で最後まで整理する */$('go').disabled=true;$('stop').hidden=false;const t0=Date.now();let step='';
  const tick=setInterval(()=>{if(!cancel)$('gomsg').textContent=`${step} ${Math.round((Date.now()-t0)/1000)}秒`},1000);
  try{const o={title:'',date:'',sum:[],items:[]};
   for(let i=0;i<parts.length;i++){step=parts.length>1?`${parts.length}回に分けて整理中(${i+1}回目)`:'整理しています';$('gomsg').textContent=step;
-   const r=await api('aiFull',{team:addTeam,text:parts[i],title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos});if(cancel)return;
-   o.title=o.title||S(r?.title,80);o.date=o.date||D(r?.date);o.sum.push(...sums(r?.summary));o.items.push(...norm(r?.items,addTeam))}
+   const r=await api('aiFull',{stores:st,text:parts[i],title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos});if(cancel)return;
+   o.title=o.title||S(r?.title,80);o.date=o.date||D(r?.date);o.sum.push(...sums(r?.summary));o.items.push(...norm(r?.items,st))}
   if(parts.length>1&&o.items.length){step='重なりをまとめています';const r=await api('aiMerge',{items:o.items.map((x,i)=>[i,x.store,K[x.type],x.text,x.due].join('|')).join('\n'),sum:JSON.stringify(o.sum)}).catch(()=>null);if(cancel)return;
    if(r){const d=new Set((Array.isArray(r.drop)?r.drop:[]).map(Number));if(d.size<o.items.length/2)o.items=o.items.filter((_,i)=>!d.has(i));const s=sums(r.summary);if(s.length)o.sum=s}}
   if(!o.items.length&&!o.sum.length)return toast('整理できる内容が見つかりませんでした');
-  R={team:addTeam,title:withTeam($('title').value.trim()||o.title||'会議',addTeam),date:$('date').value||o.date,sum:o.sum,items:o.items,id:uid()};keep();review();scrollTo(0,0)
+  R={team:label(st),stores:st,title:withTeam($('title').value.trim()||o.title||'会議',label(st)),date:$('date').value||o.date,sum:o.sum,items:o.items,id:uid()};keep();review();scrollTo(0,0)
  }catch(e){toast(e.message)}finally{clearInterval(tick);$('gomsg').textContent='';$('go').disabled=false;$('stop').hidden=true}};
 
 /* ---- 確認して保存 ---- */
 function review(){
  $('input').hidden=!!R;$('review').hidden=!R;if(!R){$('review').innerHTML='';return}
- const st=[...new Set([...tstores(R.team),COMMON,...R.items.map(x=>x.store),...R.sum.map(x=>x.store)])].filter(s=>R.items.some(x=>x.store===s)||R.sum.some(x=>x.store===s)),nq=R.items.filter(x=>x.q&&x.use).length;
+ const st=[...new Set([...(R.stores?.length?R.stores:cfg.stores),COMMON,...R.items.map(x=>x.store),...R.sum.map(x=>x.store)])].filter(s=>R.items.some(x=>x.store===s)||R.sum.some(x=>x.store===s)),nq=R.items.filter(x=>x.q&&x.use).length;
  $('review').innerHTML=`<h2>確認して保存</h2><p class="sub">いらない項目はチェックを外し、直したい項目は文字を押してください。${nq?`<span class="q">要確認が${nq}件あります</span>`:''}</p><div class="two"><label>会議名<input id="r-title" value="${E(R.title)}"></label><label>会議日<input id="r-date" type="date" value="${E(R.date)}"></label></div><p id="r-open" class="q" hidden>会議名に「SV」が無いので、スタッフ用の合言葉でも見えます</p>`+
  st.map(s=>`<div class="rs"><h3>${E(s)}</h3>${R.sum.map((x,i)=>x.store===s?`<label style="margin:10px 0">要約<textarea data-sum="${i}" rows="4">${E(x.text)}</textarea></label>`:'').join('')}${Object.keys(K).flatMap(k=>R.items.filter(x=>x.store===s&&x.type===k)).map(x=>`<div class="rv" data-i="${E(x.id)}"><input type="checkbox" ${x.use?'checked':''} aria-label="保存する"><div><button class="t"><span class="tape ${x.type}">${K[x.type]}</span>${E(x.text)}</button>${meta(x,false)}</div></div>`).join('')}</div>`).join('')+
  `<div class="row" style="margin-top:22px"><button class="pri" id="r-save">この内容で保存</button><button id="r-back">${R.live?'会議に戻る':'やり直す'}</button></div>`;openNote()}
@@ -429,7 +447,7 @@ $('v-all').onclick=async e=>{const t=e.target;
  if(t.id==='x-re'){await refresh();picked=null;allView()}
  else if(t.id==='x-back'){A=null;allView()}
  else if(t.id==='x-make'){const ms=meets.filter(m=>picked.has(m.id));if(!ms.length)return toast('まとめる会議を選んでください');const ks=[...new Set(ms.map(m=>kindOf(m.title,m.id)))];if(ks.length>1&&!mix){mix=true;return toast(ks.join('と')+'が混ざっています。このまままとめるなら、もう一度押してください')}making=true;allView();
-  try{const r=await api('aiAll',{ids:ms.map(m=>m.id)}),j=v=>Array.isArray(v)?v.map(x=>S(x).replace(/\n/g,' ')).filter(Boolean).join('\n'):S(v,3000);let n=ms[0].title;if(ms[0].team)n=n.replace(ms[0].team,'').trim();if(ks.length>1)n=ks.join('・');else if(kindOf(n)!==ks[0])n=ks[0]+' '+n;A={id:(ks.includes(SV)?'sv-':'')+uid(),title:(n||'会議')+' 全体まとめ',date:ms[0].date};for(const k in AK)A[k]=j(r?.[k])}
+  try{const r=await api('aiAll',{ids:ms.map(m=>m.id)}),j=v=>Array.isArray(v)?v.map(x=>S(x).replace(/\n/g,' ')).filter(Boolean).join('\n'):S(v,3000);let n=ms[0].title;if(ms[0].team)n=n.replace(ms[0].team,'').replace(short(ms[0].team),'').trim();if(ks.length>1)n=ks.join('・');else if(kindOf(n)!==ks[0])n=ks[0]+' '+n;A={id:(ks.includes(SV)?'sv-':'')+uid(),title:(n||'会議')+' 全体まとめ',date:ms[0].date};for(const k in AK)A[k]=j(r?.[k])}
   catch(x){toast(x.message)}finally{making=false;if(view==='all'){allView();if(A)scrollTo(0,0)}}}
  else if(t.id==='x-save'){if(!A.date)return toast('会議日を入れてください');const rows=Object.keys(AK).flatMap(k=>A[k].split('\n').map(s=>s.trim()).filter(Boolean).map(text=>({kind:AK[k],text})));if(!rows.length)return toast('内容がありません');t.disabled=true;busy++;
   try{const v=await api('saveAll',{id:A.id,title:A.title.trim()||'全体まとめ',date:A.date,rows}),msg=showKind(A.title.trim()||'全体まとめ',A.id,A.date);A=null;take(v);scrollTo(0,0);toast(msg)}catch(x){t.disabled=false;toast(x.message)}finally{busy--}}
