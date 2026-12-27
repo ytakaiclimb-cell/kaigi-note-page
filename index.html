@@ -217,7 +217,7 @@ let sv=null;
 const DATA=['draft','live','kind','stores','addstores','team','addteam'];
 const looksSv=()=>{const d=ls.get('draft')||{},l=ls.get('live')||{};return[d.title,d.R?.title,l.title].some(t=>kindOf(t)===SV)};
 /* 画面の上に残った内容をすべて捨てる。端末の控えは forget で消す */
-function wipe(){sess++;cancel=true;stopRec();L=blank([]);cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind='';hwDone.clear();hwAll=false;addSt=[];pkOpen={};cfg={stores:[],sources:[],url:'',teams:[]};onSave=onDel=null;
+function wipe(){sess++;cancel=true;stopRec();L=blank([]);cur=[];pend=[];part='';fresh=new Set;all=[];meets=[];alls=[];A=R=null;photos=[];bk=picked=null;store=kind='';hwDone.clear();hwAll=false;addSt=[];pkOpen={};cfg={stores:[],sources:[],url:'',teams:[]};got={key:'',rs:[]};onSave=onDel=null;
  for(const i of['text','title','date','l-title','l-date','find','ladd','pass',...F.map(k=>'e-'+k)])$(i).value='';if($('dlg').open)$('dlg').close();
  for(const i of['e-quote','lmsg','gomsg','drivebox','v-all','v-meetings'])$(i).textContent='';$('drivebox').hidden=$('audiobox').hidden=$('toast').hidden=true;why('');count();review();hear();board();lbtn();teams();kinds();list()}
 const forget=()=>DATA.forEach(k=>ls.set(k,null));
@@ -285,6 +285,24 @@ const norm=(a,sts)=>(Array.isArray(a)?a:[]).flatMap(x=>{if(!S(x?.text)||!K[x.typ
 /* ノウハウは、結果の裏付けがあるものだけ。無いもの・予想のものは保存から外しておき、残すかは確認画面で人が決める */
 const WEAK='結果の裏付けが無いので保存から外しています。残すならチェックを入れてください',GUESS=/かもしれ|思われ|と思う|と思い|期待|見込み|検討|はずだ|有効そう|[良よ]さそう|できそう|ありそう/;
 function grade(x){if(x.type!=='know')return x;const ok=(x.why||'').length>3&&!GUESS.test(x.text+x.why);x.use=ok;x.note=x.note.replace(/(^| \/ )結果: .*$/,'');if(ok)x.note=[x.note,'結果: '+x.why].filter(Boolean).join(' / ');if(!ok)x.q=x.q||WEAK;else if(x.q===WEAK)x.q='';return x}
+/* 言葉の比べ方: 数字(日付は除く)と、漢字・カタカナを2文字ずつにしたもの。数え方や増減だけの字、「先月」などは手がかりにしない */
+const flat=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/(\d),(?=\d{3})/g,'$1');
+const nums=s=>[...new Set(s.match(/\d+(?:\.\d+)?(?![\d.]*[年月日時](?!間))/g)||[])];
+const words=s=>[...new Set((s.replace(/[先今来昨去前][月週年日]|\d+(?:\.\d+)?/g,' ').match(/[\p{sc=Han}\p{sc=Katakana}ーa-z]+/gu)||[]).flatMap(w=>w.length<2?[w]:[...w.slice(1)].map((c,i)=>w[i]+c)))].filter(w=>!/^[件個人回名円倍枚本点台割増減伸上下数月週年日中後前]+$/.test(w));
+/* a の数字が全部 b にあり、a の言葉のうち min 以上の割合が b にあるか */
+const inside=(a,b,min)=>{const w=words(a),m=nums(b);return nums(a).every(n=>m.includes(n))&&w.length>0&&w.filter(x=>b.includes(x)).length>=w.length*min};
+/* 同じ話が「良かった点」と「ノウハウ」の両方に出たら、良かった点を保存から外しておき、残すかは確認画面で人が決める。
+   外すのは、良かった点の中身が裏付けのあるノウハウ(本文・結果・元の発言)に入っていて、外しても数字が失われないときだけ。
+   元の発言が同じで数字も2つ以上そろえば、略語の言い換え(SD→スタートダッシュパック)などで言葉が違っていても同じ話とみる。
+   店舗が違えば別の話とみる。ただし全店共通のノウハウとは、数字が2つ以上そろえば同じ話とみる。会議中に人が直したもの(mine)は外さない */
+const bare=s=>s.replace(/[^\p{L}\p{N}]/gu,'');
+function twin(items){for(const x of items){if(x.type!=='win'||!x.use||x.mine)continue;const a=flat(x.text),q=bare(flat(x.quote)),n=nums(a).length,w=words(a).length;
+ const k=items.find(k=>{if(k.type!=='know'||!k.use||!(k.store===x.store||(k.store===COMMON&&n>1)))return false;
+  const b=flat([k.text,k.why,k.quote].join(' ')),kq=bare(flat(k.quote)),said=Math.min(q.length,kq.length)>7&&(q.includes(kq)||kq.includes(q));
+  return(bare(a).length>5&&bare(b).includes(bare(a)))||((n>1||w>(n?1:3)||(said&&w>1))&&inside(a,b,said&&n>1?.3:n>1||(said&&n)?.6:n?.8:.9))});
+ if(k){x.use=false;x.dup={id:k.id,text:k.text}}}return items}
+/* 残す側のノウハウを外す・消す・種類を変えると、良かった点を保存する側に戻す(両方とも消えるのを防ぐ) */
+const undup=()=>{let n=0;for(const x of R.items)if(x.dup&&!R.items.some(k=>k.id===x.dup.id&&k.use&&k.type==='know')){delete x.dup;x.use=true;n++}if(n)toast('同じ話の「良かった点」を、保存する側に戻しました');return n};
 
 /* ---- 参加する店舗を選ぶ(会議のたびに足し引きできる) ---- */
 let addSt=ls.get('addstores')||[],pkOpen={};
@@ -393,7 +411,7 @@ $('board').onclick=e=>{const r=e.target.closest('.it');if(!r||!e.target.closest(
 $('lnow').onclick=()=>organize(true);
 $('lend').onclick=async()=>{$('lend').disabled=true;try{if(on){pause();await wait(900)}await working;for(let i=0;i<20&&full().slice(L.used).trim();i++)if(await organize(true)===false)return toast('最後の部分を整理できませんでした。もう一度「終えて確認する」を押してください');
  if(!L.items.length&&!L.sum.length)return toast('整理できる内容がまだありません');
- R={team:label(L.stores||[]),stores:L.stores||[],title:withTeam($('l-title').value.trim()||'会議',label(L.stores||[])),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:L.items.map(({mine,...x})=>({...x,use:x.use!==false})),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
+ R={team:label(L.stores||[]),stores:L.stores||[],title:withTeam($('l-title').value.trim()||'会議',label(L.stores||[])),date:$('l-date').value||today(),sum:L.sum.map(s=>({...s})),items:twin(L.items.map(x=>({...x,use:x.use!==false}))).map(({mine,...x})=>x),id:L.id,live:true};keep();review();go('add');scrollTo(0,0)}finally{$('lend').disabled=false}};
 $('lcopy').onclick=()=>copy(full(),'文字起こしをコピーしました');
 const lreset=()=>{L=blank(L.stores||[]);pkOpen={};hwDone.clear();hwAll=false;$('hw').open=false;teams();cur=[];part='';ls.set('live',null);$('l-title').value='';$('l-date').value=today();hear();why('');$('lmsg').textContent='';board();lbtn()};
 $('lclr').onclick=e=>{if(e.target.textContent!=='もう一度押すと消えます'){e.target.textContent='もう一度押すと消えます';return}lreset()};
@@ -441,34 +459,69 @@ $('drivebox').onclick=async e=>{const d=e.target.dataset;if(d.home)return driveH
  try{if(d.src){const s=cfg.sources.find(s=>String(s.i)===d.src);box('<p>タブを読んでいます…</p>');bk={i:s.i,title:s.title,tabs:await api('tabs',{i:s.i})};box(`<h3>${E(s.title)}</h3><p class="sub">取り込むタブを選んでください</p>${bk.tabs.map((t,i)=>`<button class="pick" data-tab="${i}">${E(t)}</button>`).join('')}<button data-home="1" style="margin-top:12px">戻る</button>`)}
  else if(d.tab){const t=bk.tabs[d.tab];box('<p>'+E(t)+' を読んでいます…</p>');const v=await api('tab',{i:bk.i,tab:t});if(!v)throw Error('このタブは空です');const k=kindOf(bk.title);addText(v,k===ETC?bk.title:k,pd(t));$('drivebox').hidden=true;toast('取り込みました。続けて「AIで店舗ごとに整理する」を押してください')}}
  catch(x){box(`<p>${E(x.message)}</p><button data-home="1">戻る</button>`)}};
-const cut=t=>{const N=14000,o=[],head=t.includes('\t')?t.split('\n')[0].slice(0,3000):'';while(t.length>N){let i=t.lastIndexOf('\n',N);if(i<N/2)i=t.lastIndexOf('。',N)+1;if(i<N/2)i=N;o.push(t.slice(0,i));t=(head?'(見出し行)'+head+'\n':'')+t.slice(i).trimStart()}o.push(t);return o};
+/* 長い記録は短く分けてAIに渡す。一度に長く渡すと、同じ文でも拾う件数が大きくばらつくため(約9,000字で2〜120件、約1,100字なら19〜22件)。
+   行(発言)の途中では切らない。1行だけで長いときは文の切れ目で分け、話し手の名前を付け直す。表の1行は切らない */
+const CUT=2500;
+const cutAt=(s,n)=>{for(const c of['。','？','、',' ']){const i=s.lastIndexOf(c,n-1)+1;if(i>=n/2)return i}return n};
+const cutLine=s=>{const tab=s.includes('\t');if(s.length<=(tab?14000:CUT))return[s];const n=tab?14000:CUT/2,who=tab?'':(s.match(/^(?!\d)[^::。、]{1,30}[::]\s*/)||[''])[0],o=[];
+ for(let t=s.slice(who.length);t;){const i=t.length>n?cutAt(t,n):t.length;o.push(who+t.slice(0,i));t=t.slice(i)}return o};
+/* 見出しなら [印, 見出しの文字, 店舗名か]。【…】はカッコの中だけ、■ ◆ # は短い行だけ、店舗名だけの行も見出しとみる */
+const headOf=l=>{if(l.includes('\t'))return null;const s=l.trim(),b=s.match(/^【[^】]{1,30}】/),m=s.length<=20&&s.match(/^(?:■|◆|[#＃]+)/),t=b?b[0]:s,shop=shops().includes(t.replace(/^[^\p{L}\p{N}]+|店?[^\p{L}\p{N}]*$/gu,''));return b||m||shop?[b?'【':m?m[0]:'店',t,shop]:null};
+/* 戻り値は {text: AIに渡す文, body: そのうち元の文, before: 直前の文}。2つ目からは、表の見出し行と、いまどの見出しの中かを text の頭に添える */
+const cut=t=>{if(t.length<=CUT)return[{text:t,body:t,before:''}];
+ const ls=t.split('\n').flatMap(cutLine),sheets=/^【[^\n\t]*】\n/.test(t),o=[],heads=[];let row='',cur='',top='',before='',left=ls.reduce((n,l)=>n+l.length+1,0),first=false;
+ const push=()=>{const body=cur.replace(/^\n+|\n+$/g,'');if(body.trim())o.push({text:top+body,body,before})};
+ for(const l of ls){const goal=left/Math.ceil(left/CUT);
+  if(cur.length>=goal/2&&cur.length+l.length>goal){push();left-=cur.length;before=cur.includes('\t')?'':cur.trim().slice(-200);cur='';first=true}
+  const h=headOf(l),j=h?heads.findIndex(x=>x[0]===h[0]||(x[2]&&h[2])):-1;if(j>=0)heads.length=j;if(sheets&&h?.[0]==='【')row='';
+  if(first){top=(row?'(見出し行)'+row+'\n':'')+(heads.length?'(ここまでの見出し)'+heads.map(x=>x[1]).join(' ')+'\n':'');first=false}
+  if(h)heads.push(h);if(!row&&/\S\t+\S/.test(l))row=l.slice(0,3000);cur+=l+'\n'}
+ push();return o};
+/* 混雑や回数制限のときは、間を空けて2回まで自動でやり直す */
+const AGAIN=[10000,30000];
+const ask=async(action,data,say)=>{for(let i=0;;i++)try{return await api(action,data)}catch(e){if(cancel||i>=AGAIN.length||!/混み合|\(5\d\d\)|途中で切れ/.test(e.message))throw e;
+ say();for(const t=Date.now();!cancel&&Date.now()-t<AGAIN[i];)await wait(200);if(cancel)throw e}};
+/* 途中で失敗したり止めたりしても、終わった分は覚えておき、同じ内容でもう一度押したら続きから整理する(ページを閉じるまで) */
+let got={key:'',rs:[]};
+const joinSum=a=>{const o=[];for(const s of a){const p=o.find(x=>x.store===s.store);if(p)p.text+='\n'+s.text;else o.push({...s})}return o};
 $('stop').onclick=()=>{cancel=true;$('gomsg').textContent='止めています…'};
 $('go').onclick=async()=>{
  const text=$('text').value.trim();if(!text&&!photos.length)return toast('議事録を入れてください');
- cancel=false;const st=[...addSt],parts=text?cut(text):[''];/* st: 途中で店舗を変えても、始めたときの店舗で最後まで整理する */$('go').disabled=true;$('stop').hidden=false;const t0=Date.now();let step='';
+ cancel=false;const st=[...addSt],parts=text?cut(text):[{text:'',body:'',before:''}],key=JSON.stringify([text,st,$('date').value,photos.length]);if(got.key!==key)got={key,rs:[]};const rs=got.rs;/* st: 途中で店舗を変えても、始めたときの店舗で最後まで整理する */$('go').disabled=true;$('stop').hidden=false;const t0=Date.now();let step='';
  const tick=setInterval(()=>{if(!cancel)$('gomsg').textContent=`${step} ${Math.round((Date.now()-t0)/1000)}秒`},1000);
- try{const o={title:'',date:'',sum:[],items:[]};
-  for(let i=0;i<parts.length;i++){step=parts.length>1?`${parts.length}回に分けて整理中(${i+1}回目)`:'整理しています';$('gomsg').textContent=step;
-   const r=await api('aiFull',{v:2,stores:st,text:parts[i],title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos});if(cancel)return;
-   o.title=o.title||S(r?.title,80);o.date=o.date||D(r?.date);o.sum.push(...sums(r?.summary));o.items.push(...norm(r?.items,st))}
-  if(parts.length>1&&o.items.length){step='重なりをまとめています';const r=await api('aiMerge',{items:o.items.map((x,i)=>[i,x.store,K[x.type],x.text,x.due].join('|')).join('\n'),sum:JSON.stringify(o.sum)}).catch(()=>null);if(cancel)return;
-   if(r){const d=new Set((Array.isArray(r.drop)?r.drop:[]).map(Number));if(d.size<o.items.length/2)o.items=o.items.filter((_,i)=>!d.has(i));const s=sums(r.summary);if(s.length)o.sum=s}}
+ const busyNow=()=>{step='AIが混み合っています。少し待って、自動でやり直します';$('gomsg').textContent=step};
+ try{const o={title:'',date:'',sum:[],items:[]},notes=[],few=[];
+  for(let i=0;i<parts.length;i++){const p=parts[i];step=parts.length>1?`${parts.length}回に分けて整理中(${i+1}回目)`:'整理しています';$('gomsg').textContent=step;
+   if(!rs[i])rs[i]=await ask('aiFull',{v:2,stores:st,text:p.text,before:p.before,title:$('title').value,date:$('date').value,n:i+1,of:parts.length,images:i?[]:photos},busyNow);if(cancel)return;
+   const r=rs[i],xs=norm(r?.items,st),n=new Set(xs.map(x=>x.type+x.text)).size,len=p.body.replace(/\s/g,'').length;if(len>=1000&&n<len/1000)few.push(`「${p.body.trim().slice(0,20)}…」から(${n}件)`);
+   o.title=o.title||S(r?.title,80);o.date=o.date||D(r?.date);o.sum.push(...sums(r?.summary));o.items.push(...xs)}
+  if(few.length)notes.push('長さのわりに、拾えた項目が少ない所があります: '+few.slice(0,3).join('、')+(few.length>3?` ほか${few.length-3}か所`:'')+'。抜けが無いか元の文と見比べ、足りなければ「やり直す」からもう一度整理してください');
+  if(parts.length>1){o.sum=joinSum(o.sum);const sum=JSON.stringify(o.sum);
+   if(o.items.length){step='重なりをまとめています';$('gomsg').textContent=step;const r=await ask('aiMerge',{items:o.items.map((x,i)=>[i,x.store,K[x.type],x.text,x.due].join('|')).join('\n'),sum},busyNow).catch(()=>null);if(cancel)return;
+    /* AIが番号をまちがえても項目が消えないように、消すのは、同じ店舗・同じ種類で中身も似た項目が残り、数字・期限・担当も失われないときだけ。
+       裏付けのあるノウハウを消して、裏付けの無い(保存から外してある)方だけを残すこともしない */
+    if(r){const d=new Set((Array.isArray(r.drop)?r.drop:[]).filter(i=>o.items[i]).map(Number)),left=o.items.filter((_,i)=>!d.has(i));
+     o.items=o.items.filter((x,i)=>!d.has(i)||!left.some(y=>y.store===x.store&&y.type===x.type&&(!x.use||y.use)&&(!x.due||x.due===y.due)&&(!x.who||x.who===y.who)&&inside(flat(x.text),flat(y.text),.4)));
+     /* 要約が長すぎて全部は渡せなかったときと、まとめから抜けた店舗は、つないだだけの要約を残す */
+     const s=sum.length>30000?[]:sums(r.summary);o.sum=o.sum.map(x=>s.find(y=>y.store===x.store)||x)}
+    else notes.push('重なりをまとめられませんでした。同じ内容が2つ以上出ていることがあります')}}
+  got={key:'',rs:[]};
   if(!o.items.length&&!o.sum.length)return toast('整理できる内容が見つかりませんでした');
-  R={team:label(st),stores:st,title:withTeam($('title').value.trim()||o.title||'会議',label(st)),date:$('date').value||o.date,sum:o.sum,items:o.items,id:uid()};keep();review();scrollTo(0,0)
- }catch(e){toast(e.message)}finally{clearInterval(tick);$('gomsg').textContent='';$('go').disabled=false;$('stop').hidden=true}};
+  R={team:label(st),stores:st,title:withTeam($('title').value.trim()||o.title||'会議',label(st)),date:$('date').value||o.date,sum:o.sum,items:twin(o.items),notes,id:uid()};keep();review();scrollTo(0,0)
+ }catch(e){if(!cancel)toast(e.message)}finally{clearInterval(tick);$('gomsg').textContent=parts.length>1&&got.rs.length?`${parts.length}回のうち${got.rs.length}回目まで終わっています。同じ内容でもう一度押すと、続きから整理します`:'';$('go').disabled=false;$('stop').hidden=true}};
 
 /* ---- 確認して保存 ---- */
 function review(){
  $('input').hidden=!!R;$('review').hidden=!R;if(!R){$('review').innerHTML='';return}
  const st=[...new Set([...(R.stores?.length?R.stores:cfg.stores),COMMON,...R.items.map(x=>x.store),...R.sum.map(x=>x.store)])].filter(s=>R.items.some(x=>x.store===s)||R.sum.some(x=>x.store===s)),nq=R.items.filter(x=>x.q&&x.use).length;
- $('review').innerHTML=`<h2>確認して保存</h2><p class="sub">いらない項目はチェックを外し、直したい項目は文字を押してください。${nq?`<span class="q">要確認が${nq}件あります</span>`:''}</p><div class="two"><label>会議名<input id="r-title" value="${E(R.title)}"></label><label>会議日<input id="r-date" type="date" value="${E(R.date)}"></label></div><p id="r-open" class="q" hidden>会議名に「SV」が無いので、スタッフ用の合言葉でも見えます</p>`+
- st.map(s=>`<div class="rs"><h3>${E(s)}</h3>${R.sum.map((x,i)=>x.store===s?`<label style="margin:10px 0">要約<textarea data-sum="${i}" rows="4">${E(x.text)}</textarea></label>`:'').join('')}${Object.keys(K).flatMap(k=>R.items.filter(x=>x.store===s&&x.type===k)).map(x=>`<div class="rv" data-i="${E(x.id)}"><input type="checkbox" ${x.use?'checked':''} aria-label="保存する"><div><button class="t"><span class="tape ${x.type}">${K[x.type]}</span>${E(x.text)}</button>${meta(x,false)}</div></div>`).join('')}</div>`).join('')+
+ $('review').innerHTML=`<h2>確認して保存</h2><p class="sub">いらない項目はチェックを外し、直したい項目は文字を押してください。${nq?`<span class="q">要確認が${nq}件あります</span>`:''}</p><div class="two"><label>会議名<input id="r-title" value="${E(R.title)}"></label><label>会議日<input id="r-date" type="date" value="${E(R.date)}"></label></div><p id="r-open" class="q" hidden>会議名に「SV」が無いので、スタッフ用の合言葉でも見えます</p>${(R.notes||[]).map(n=>`<p class="q" data-note style="margin-top:8px">${E(n)}</p>`).join('')}`+
+ st.map(s=>`<div class="rs"><h3>${E(s)}</h3>${R.sum.map((x,i)=>x.store===s?`<label style="margin:10px 0">要約<textarea data-sum="${i}" rows="4">${E(x.text)}</textarea></label>`:'').join('')}${Object.keys(K).flatMap(k=>R.items.filter(x=>x.store===s&&x.type===k)).map(x=>`<div class="rv" data-i="${E(x.id)}"><input type="checkbox" ${x.use?'checked':''} aria-label="保存する"><div><button class="t"><span class="tape ${x.type}">${K[x.type]}</span>${E(x.text)}</button>${meta(x,false)}${x.dup?`<span class="q">ノウハウ「${E(x.dup.text)}」と同じ話のようなので、保存から外しています。残すならチェックを入れてください</span>`:''}</div></div>`).join('')}</div>`).join('')+
  `<div class="row" style="margin-top:22px"><button class="pri" id="r-save">この内容で保存</button><button id="r-back">${R.live?'会議に戻る':'やり直す'}</button></div>`;openNote()}
 const openNote=()=>{const p=$('r-open');if(p)p.hidden=!sv||kindOf(R.title,R.id)===SV};
-$('review').oninput=e=>{const t=e.target;if(t.dataset.sum)R.sum[t.dataset.sum].text=t.value;if(t.id==='r-title'){R.title=t.value;openNote()}if(t.id==='r-date')R.date=t.value;if(t.type==='checkbox')R.items.find(x=>x.id===t.closest('.rv').dataset.i).use=t.checked;keep()};
+$('review').oninput=e=>{const t=e.target;if(t.dataset.sum)R.sum[t.dataset.sum].text=t.value;if(t.id==='r-title'){R.title=t.value;openNote()}if(t.id==='r-date')R.date=t.value;if(t.type==='checkbox'){const x=R.items.find(x=>x.id===t.closest('.rv').dataset.i);x.use=t.checked;delete x.dup;if(undup()){review();[...document.querySelectorAll('.rv')].find(r=>r.dataset.i===x.id)?.querySelector('input').focus({preventScroll:true})}}keep()};
 $('review').onclick=async e=>{
  if(e.target.id==='r-back'){const l=R.live;R=null;keep();review();if(l)go('live');return}
- const r=e.target.closest('.rv');if(r&&e.target.closest('.t')){const x=R.items.find(x=>x.id===r.dataset.i);return edit(x,d=>{Object.assign(x,d);keep();review()},()=>{R.items=R.items.filter(y=>y!==x);keep();review()})}
+ const r=e.target.closest('.rv');if(r&&e.target.closest('.t')){const x=R.items.find(x=>x.id===r.dataset.i);return edit(x,d=>{Object.assign(x,d);undup();keep();review()},()=>{R.items=R.items.filter(y=>y!==x);undup();keep();review()})}
  if(e.target.id==='r-save'){if(!R.date)return toast('会議日を入れてください');e.target.disabled=true;e.target.textContent='保存しています…';busy++;
   try{const v=await api('save',{team:R.team||'',id:R.id,title:R.title.trim()||'会議',date:R.date,sum:R.sum.filter(s=>s.text.trim()),items:R.items.filter(x=>x.use).map(x=>x.q===WEAK?{...x,q:''}:x)});if(R.live)lreset();else{photos=[];for(const i of['text','title','date'])$(i).value=''}const msg=showKind(R.title.trim()||'会議',R.id,R.date);R=null;count();keep();review();store='';take(v);go('list');scrollTo(0,0);toast(msg)}
   catch(x){toast(x.message);e.target.disabled=false;e.target.textContent='この内容で保存'}finally{busy--}}};
