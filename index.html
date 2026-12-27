@@ -284,7 +284,14 @@ const norm=(a,sts)=>(Array.isArray(a)?a:[]).flatMap(x=>{if(!S(x?.text)||!K[x.typ
  return[...new Set(st)].map(s=>grade({id:uid(),use:true,type:x.type,store:s,text:S(x.text),who:S(x.who,60),due:D(x.due),pri:/^[高中低]$/.test(x.pri)?x.pri:'',note:S(x.note),quote:S(x.quote,120),q:S(x.q,200),why:S(x.why,200)}))});
 /* ノウハウは、結果の裏付けがあるものだけ。無いもの・予想のものは保存から外しておき、残すかは確認画面で人が決める */
 const WEAK='結果の裏付けが無いので保存から外しています。残すならチェックを入れてください',GUESS=/かもしれ|思われ|と思う|と思い|期待|見込み|検討|はずだ|有効そう|[良よ]さそう|できそう|ありそう/;
-function grade(x){if(x.type!=='know')return x;const ok=(x.why||'').length>3&&!GUESS.test(x.text+x.why);x.use=ok;x.note=x.note.replace(/(^| \/ )結果: .*$/,'');if(ok)x.note=[x.note,'結果: '+x.why].filter(Boolean).join(' / ');if(!ok)x.q=x.q||WEAK;else if(x.q===WEAK)x.q='';return x}
+function grade(x){const know=x.type==='know',ok=know&&(x.why||'').length>3&&!GUESS.test(x.text+x.why);
+ x.note=(know?x.note.replace(/(^| \/ )結果: .*$/,''):x.note).replace(SAID,'');const why=ok?'結果: '+x.why:'',l=lost(x.due?String(x.quote||'').normalize('NFKC').replace(md(x.due),''):x.quote,[x.text,x.note,why].join(' '));x.note=[x.note,l&&`元の発言「${l}」`,why].filter(Boolean).join(' / ');
+ if(!know)return x;x.use=ok;if(!ok)x.q=x.q||WEAK;else if(x.q===WEAK)x.q='';return x}
+/* AIが項目の文から数字(枚数・人数・金額など)を落とすことがある。元の発言のうち、抜けた数字のある部分を備考に補う。
+   「1月15日」や、期限と同じ「1/15」は除く。①や「1.」のような番号も除く */
+const SAID=/(^| \/ )元の発言「[^」]*」/g;
+const figs=s=>flat(String(s||'').replace(/[①-⑳]/g,' ').replace(/^\s*[(（]?[\d０-９]{1,2}[)）.．](?![\d０-９])/,'')).match(/\d+(?:\.\d+)?(?![\d.]*(?:[年日]|月(?!謝|会費|額))(?!間))/g)||[];
+const lost=(quote,have)=>{const h=figs(have);return String(quote||'').split(/[、。!?！？\n]/).filter(c=>figs(c).some(n=>!h.includes(n))).map(c=>c.replace(/[「」]/g,'').trim()).join('、')};
 /* 言葉の比べ方: 数字(日付は除く)と、漢字・カタカナを2文字ずつにしたもの。数え方や増減だけの字、「先月」などは手がかりにしない */
 const flat=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/(\d),(?=\d{3})/g,'$1');
 const nums=s=>[...new Set(s.match(/\d+(?:\.\d+)?(?![\d.]*[年月日時](?!間))/g)||[])];
@@ -501,7 +508,7 @@ $('go').onclick=async()=>{
     /* AIが番号をまちがえても項目が消えないように、消すのは、同じ店舗・同じ種類で中身も似た項目が残り、数字・期限・担当も失われないときだけ。
        裏付けのあるノウハウを消して、裏付けの無い(保存から外してある)方だけを残すこともしない */
     if(r){const d=new Set((Array.isArray(r.drop)?r.drop:[]).filter(i=>o.items[i]).map(Number)),left=o.items.filter((_,i)=>!d.has(i));
-     o.items=o.items.filter((x,i)=>!d.has(i)||!left.some(y=>y.store===x.store&&y.type===x.type&&(!x.use||y.use)&&(!x.due||x.due===y.due)&&(!x.who||x.who===y.who)&&inside(flat(x.text),flat(y.text),.4)));
+     o.items=o.items.filter((x,i)=>!d.has(i)||!left.some(y=>y.store===x.store&&y.type===x.type&&(!x.use||y.use)&&(!x.due||x.due===y.due)&&(!x.who||x.who===y.who)&&!lost((x.note.match(SAID)||[]).join(' '),[y.text,y.note].join(' '))&&inside(flat(x.text),flat(y.text),.4)));
      /* 要約が長すぎて全部は渡せなかったときと、まとめから抜けた店舗は、つないだだけの要約を残す */
      const s=sum.length>30000?[]:sums(r.summary);o.sum=o.sum.map(x=>s.find(y=>y.store===x.store)||x)}
     else notes.push('重なりをまとめられませんでした。同じ内容が2つ以上出ていることがあります')}}
@@ -549,7 +556,7 @@ $('v-all').onclick=async e=>{const t=e.target;
 /* ---- 共有 ---- */
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();if(!k)return toast('コピーできませんでした')}toast(m)}
 $('line').onclick=()=>{const xs=shown(),O=['お疲れさまです。','会議のまとめを共有します。','','【'+(store||'全店舗')+(kind?' / '+kind:'')+'】'];
- for(const k in K){const l=xs.filter(x=>x.type===k);if(!l.length)continue;O.push('','■'+K[k]);for(const x of l){const a=[x.due&&md(x.due)+'まで',x.who&&'担当:'+x.who].filter(Boolean).join('、');O.push('・'+(x.store===store?'':'['+x.store+'] ')+x.text+(a?'('+a+')':''))}}
+ for(const k in K){const l=xs.filter(x=>x.type===k);if(!l.length)continue;O.push('','■'+K[k]);for(const x of l){const a=[x.due&&md(x.due)+'まで',x.who&&'担当:'+x.who].filter(Boolean).join('、');O.push('・'+(x.store===store?'':'['+x.store+'] ')+x.text+(a?'('+a+')':'')+((x.note||'').match(SAID)||[]).map(s=>s.slice(s.indexOf('「'))).join(''))}}
  copy(O.join('\n'),'コピーしました。LINEに貼り付けてください')};
 
 /* ---- 入口 ---- */
